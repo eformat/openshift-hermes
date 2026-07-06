@@ -1,0 +1,9 @@
+---
+apiVersion: v2
+name: hermes
+description: >
+  Deploy Hermes Agent on OpenShift with OAuth proxy, persistent storage,
+  custom skills, MCP server integration, and optional MLflow access.
+type: application
+version: 0.2.0
+appVersion: v2026.7.1

@@ -1,0 +1,151 @@
+image:
+  registry: docker.io
+  repository: nousresearch/hermes-agent
+  pullPolicy: IfNotPresent
+  tag: "v2026.7.1"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 1
+
+persistence:
+  data:
+    mountPath: /opt/data
+    size: 10Gi
+    storageClassName: ""
+    accessModes:
+      - ReadWriteOnce
+
+soul: ""
+memory: ""
+
+# --- LLM Configuration ---
+config:
+  model:
+    provider: custom
+    model: my-model
+    base_url: http://vllm:8000/v1
+    api_key: "${OPENAI_API_KEY}"
+
+  dashboard:
+    theme: redhat
+
+  mcp_servers: {}
+  #  my-mcp:
+  #    url: "http://my-mcp-server.my-namespace.svc.cluster.local:9090/mcp"
+
+# --- Dashboard Theme ---
+# Theme file from chart/files/themes/. Set to "" to disable.
+theme: "redhat"
+
+# --- Skills ---
+# Each skill maps a name to a file in chart/files/ and a category for the mount path.
+skills: {}
+#  my-skill:
+#    filePath: "files/my-skill/SKILL.md"
+#    configMapKey: "MY_SKILL.md"
+#    category: "general"
+
+# --- Profiles ---
+# Named agent profiles with skill associations and optional cron jobs.
+profiles: {}
+#  my-worker:
+#    description: "Description of what this profile does"
+#    skills:
+#      - my-skill
+#    cron: |
+#      #!/bin/bash
+#      hermes kanban create "Daily task" --assignee my-worker --skill my-skill
+
+# --- MLflow Integration (optional) ---
+# Requires RoleBinding in the workspace namespace for the Hermes SA.
+mlflow: {}
+#  trackingUri: "https://mlflow.redhat-ods-applications.svc:8443/mlflow"
+#  workspace: "my-namespace"
+
+# --- Environment ---
+env: {}
+secretEnv: {}
+extraArgs: []
+
+updateStrategy:
+  type: RollingUpdate
+
+serviceAccount:
+  create: true
+  automount: true
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+podSecurityContext: {}
+
+securityContext:
+  runAsUser: 0
+  capabilities:
+    add:
+      - SETUID
+  readOnlyRootFilesystem: true
+  runAsNonRoot: false
+
+injectServiceCA: false
+
+ports:
+  dashboard:
+    port: 9119
+
+service:
+  type: ClusterIP
+  backend: dashboard
+
+route:
+  enabled: true
+  annotations: {}
+  tls:
+    enabled: true
+    insecureEdgeTerminationPolicy: Redirect
+  subdomain: ""
+  host: ""
+
+oauth:
+  enabled: true
+  image:
+    registry: image-registry.openshift-image-registry.svc:5000
+    repo: openshift/oauth-proxy
+    tag: v4.4
+  sarTemplate: >
+    {"namespace": "{{ .Release.Namespace }}", "resource": "services", "verb": "create"}
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 4Gi
+  requests:
+    cpu: 200m
+    memory: 500Mi
+
+livenessProbe:
+  tcpSocket:
+    port: dashboard
+  failureThreshold: 1
+  periodSeconds: 10
+  timeoutSeconds: 3
+readinessProbe:
+  tcpSocket:
+    port: dashboard
+  failureThreshold: 1
+  periodSeconds: 10
+  timeoutSeconds: 3
+startupProbe:
+  tcpSocket:
+    port: dashboard
+  initialDelaySeconds: 5
+  failureThreshold: 30
+  periodSeconds: 5
+  timeoutSeconds: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
